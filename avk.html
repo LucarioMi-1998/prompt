@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Adventskalender Prompt Generator</title>
+  <style>
+    :root{
+      --bg:#0f1419; 
+      --panel:#1a1f2e; 
+      --text:#e8eef7; 
+      --muted:#8b95a8;
+      --accent:#6366f1; 
+      --accent-hover:#818cf8;
+      --border:rgba(255,255,255,.08);
+      --shadow: 0 4px 24px rgba(0,0,0,.4);
+      --r:12px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; 
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%);
+      color:var(--text);
+      line-height:1.6;
+    }
+    header{
+      position:sticky; top:0; z-index:10;
+      background: rgba(15, 20, 25, 0.8);
+      backdrop-filter: blur(20px);
+      border-bottom:1px solid var(--border);
+    }
+    .wrap{max-width:1200px; margin:0 auto; padding:24px 20px;}
+    h1{margin:0; font-size:22px; font-weight:600; letter-spacing:-0.02em}
+    .sub{margin:6px 0 0; color:var(--muted); font-size:14px; line-height:1.5}
+
+    .grid{display:grid; grid-template-columns: 1.2fr .8fr; gap:20px;}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr;} }
+
+    .card{
+      background: var(--panel);
+      border:1px solid var(--border);
+      border-radius: var(--r);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .hd{
+      padding:20px; 
+      background: rgba(255,255,255,.02);
+      border-bottom:1px solid var(--border);
+    }    
+    .bd{padding:20px;}
+
+    .hint{color:var(--muted); font-size:13px; line-height:1.5; margin-top:2px}
+    .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+
+    .chipbar{display:flex; gap:10px; flex-wrap:wrap}
+    .chip{
+      position:relative;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.03);
+      color:var(--text);
+      padding:8px 14px;
+      border-radius:8px;
+      cursor:pointer;
+      user-select:none;
+      font-size:13px;
+      font-weight:500;
+      transition: all .2s ease;
+      padding-right:38px;
+    }
+    .chip[data-w="0"]{ padding-right:14px; }
+    .chip[data-w="1"], .chip[data-w="1.5"], .chip[data-w="2"]{ 
+      border-color: var(--accent); 
+      background: rgba(99, 102, 241, .15);
+      color: #fff;
+    }
+    .chip::after{
+      content: attr(data-w);
+      position:absolute; right:12px; top:50%; transform:translateY(-50%);
+      font-size:11px; 
+      color:var(--muted);
+      font-weight:600;
+      opacity:.8;
+    }
+    .chip[data-w="0"]::after{ content:''; }
+    .chip:hover{ 
+      background: rgba(255,255,255,.08); 
+      border-color: rgba(255,255,255,.15);
+      transform: translateY(-1px);
+    }
+    .chip:active{ transform: translateY(0); }
+    .chip.on{ 
+      border-color: var(--accent); 
+      background: rgba(99, 102, 241, .15);
+    }
+
+    input[type="text"], textarea, select{
+      width:100%;
+      background: rgba(0,0,0,.3);
+      border:1px solid var(--border);
+      border-radius: 8px;
+      color:var(--text);
+      padding:12px 14px;
+      outline:none;
+      font-size:14px;
+      transition: all .2s ease;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus{
+      border-color: var(--accent);
+      background: rgba(0,0,0,.4);
+    }
+    input[type="number"]{
+      width:100%;
+      background: rgba(0,0,0,.3);
+      border:1px solid var(--border);
+      border-radius: 8px;
+      color:var(--text);
+      padding:12px 14px;
+      outline:none;
+      font-size:14px;
+      transition: all .2s ease;
+    }
+    input[type="number"]:focus{
+      border-color: var(--accent);
+      background: rgba(0,0,0,.4);
+    }
+    textarea{min-height:140px; resize:vertical; line-height:1.6; font-family: 'SF Mono', Consolas, monospace;}
+
+    .btn{
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.05);
+      color:var(--text);
+      padding:11px 20px;
+      border-radius: 8px;
+      cursor:pointer;
+      transition: all .2s ease;
+      font-weight:600;
+      font-size:14px;
+    }
+    .btn:hover{ 
+      background: rgba(255,255,255,.1); 
+      border-color: rgba(255,255,255,.2);
+      transform: translateY(-1px);
+    }
+    .btn:active{ transform: translateY(0); }
+    .btn.primary{
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover{
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    .btn.danger{
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.3);
+      color: #ef4444;
+    }
+    .btn.danger:hover{
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+
+    .mono{font-family: 'SF Mono', Consolas, 'Courier New', monospace;}
+
+    .toast{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom:24px; padding:12px 20px;
+      background: rgba(0,0,0,.9);
+      border:1px solid var(--border);
+      color:var(--text);
+      border-radius: 8px;
+      font-size:14px;
+      font-weight:500;
+      opacity:0; pointer-events:none;
+      transition: all .2s ease;
+      box-shadow: 0 4px 20px rgba(0,0,0,.5);
+    }
+    .toast.show{opacity:1; transform:translateX(-50%) translateY(-4px);} 
+
+    .pill{
+      display:inline-flex; gap:8px; align-items:center;
+      padding:8px 14px; 
+      border:1px solid var(--border); 
+      border-radius:8px;
+      background: rgba(255,255,255,.03);
+      color:var(--muted); 
+      font-size:13px;
+    }
+    .kbd{
+      font-family: 'SF Mono', Consolas, monospace; 
+      font-size:12px; 
+      padding:3px 8px; 
+      border:1px solid var(--border); 
+      border-radius:5px; 
+      background: rgba(255,255,255,.05);
+      font-weight:600;
+    }
+
+    .group{
+      padding:16px; 
+      border:1px solid var(--border); 
+      border-radius:10px; 
+      background: rgba(0,0,0,.2);
+    }    
+    .group + .group{margin-top:16px}
+    .groupTitle{font-weight:600; margin-bottom:10px; font-size:15px}
+
+    .tiny{font-size:12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px}
+    
+    .printTip{
+      padding:14px; 
+      background: rgba(99, 102, 241, .08); 
+      border:1px solid rgba(99, 102, 241, .2); 
+      border-radius:8px; 
+      margin-bottom:16px;
+      font-size:13px;
+      line-height:1.6;
+    }
+    .printTip strong{color:var(--accent-hover); font-weight:600}
+
+    .templateBar{
+      padding:16px; 
+      background: rgba(99, 102, 241, .05); 
+      border:1px solid rgba(99, 102, 241, .15); 
+      border-radius:10px; 
+      margin-bottom:16px;
+    }
+    .templateBar .row{margin-bottom:12px}
+    .templateBar .row:last-child{margin-bottom:0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <h1>Adventskalender Prompt Generator</h1>
+          <p class="sub">Prompts optimiert für Midjourney..</p>
+        </div>
+        <div class="pill">Shortcuts: <span class="kbd">C</span> kopieren • <span class="kbd">R</span> reset</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+
+      <!-- LEFT: BUILDER -->
+      <section class="card">
+        <div class="hd">
+          <div style="font-weight:600">Motiv-Einstellungen</div>
+          <div class="hint">passe dein Prompt an</div>
+        </div>
+        <div class="bd">
+
+          <div class="printTip">
+            <strong>Tipp:</strong> Für beste Ergebnisse verwende --quality 2 und --v 6.1. Hochformat (3:4 oder 4:5) eignet sich ideal für Kalender.
+          </div>
+
+          <!-- TEMPLATE MANAGEMENT -->
+          <div class="templateBar">
+            <div class="row">
+              <div style="flex:1">
+                <select id="templateSelect">
+                  <option value="">Vorlage auswählen...</option>
+                </select>
+              </div>
+              <button class="btn" id="loadTemplate">Laden</button>
+              <button class="btn danger" id="deleteTemplate">Löschen</button>
+            </div>
+            <div class="row">
+              <div style="flex:1">
+                <input type="text" id="templateName" placeholder="Name für neue Vorlage..." />
+              </div>
+              <button class="btn primary" id="saveTemplate">Als Vorlage speichern</button>
+            </div>
+            <div class="row">
+              <button class="btn" id="exportTemplates">📥 Alle exportieren</button>
+              <button class="btn" id="importTemplates">📤 Importieren</button>
+              <input type="file" id="importFile" accept=".json" style="display:none" />
+            </div>
+          </div>
+
+          <!-- CORE PROMPT -->
+          <div class="group">
+            <div class="groupTitle">Grundidee</div>
+            <div class="hint">Was ist das Hauptmotiv deines Adventskalenders?</div>
+            <div style="height:8px"></div>
+            <input id="motif" type="text" placeholder="z.B. luxury christmas village, cozy alpine winter scene, magical forest wonderland" />
+          </div>
+
+          <!-- CHRISTMAS SCENES -->
+          <div class="group">
+            <div class="groupTitle">❄️ Weihnachts-Szenen</div>
+            <div class="tiny">Atmosphäre & Setting</div>
+            <div class="chipbar" data-group="scene">
+              <span class="chip" data-token="magical european christmas village">Europäisches Weihnachtsdorf</span>
+              <span class="chip" data-token="cozy alpine winter scene">Alpen-Winterszene</span>
+              <span class="chip" data-token="snowy norwegian forest cabin">Norwegische Waldhütte</span>
+              <span class="chip" data-token="enchanted winter wonderland">Verzaubertes Winterwunderland</span>
+              <span class="chip" data-token="luxury mountain resort">Luxus-Bergresort</span>
+              <span class="chip" data-token="vintage victorian christmas street">Viktorianische Weihnachtsstraße</span>
+              <span class="chip" data-token="nordic santa's workshop">Nordische Weihnachtswerkstatt</span>
+              <span class="chip" data-token="festive market square">Festlicher Marktplatz</span>
+              <span class="chip" data-token="peaceful monastery in snow">Friedliches Kloster im Schnee</span>
+              <span class="chip" data-token="fairy tale castle winter">Märchenschloss im Winter</span>
+            </div>
+          </div>
+
+          <!-- WEATHER & ATMOSPHERE -->
+          <div class="group">
+            <div class="groupTitle">🌨️ Wetter & Atmosphäre</div>
+            <div class="tiny">Stimmung & Lichtverhältnisse</div>
+            <div class="chipbar" data-group="weather">
+              <span class="chip" data-token="gentle snowfall">Sanfter Schneefall</span>
+              <span class="chip" data-token="sparkling frost crystals">Funkelnde Eiskristalle</span>
+              <span class="chip" data-token="golden hour sunlight">Goldene Stunde</span>
+              <span class="chip" data-token="magical northern lights">Magisches Nordlicht</span>
+              <span class="chip" data-token="warm candlelight glow">Warmes Kerzenlicht</span>
+              <span class="chip" data-token="misty winter morning">Nebliger Wintermorgen</span>
+              <span class="chip" data-token="starry night sky">Sternklarer Nachthimmel</span>
+              <span class="chip" data-token="soft twilight blue hour">Sanfte Blaue Stunde</span>
+              <span class="chip" data-token="crisp clear winter day">Klarer Wintertag</span>
+              <span class="chip" data-token="cozy fireplace warmth">Gemütliche Kaminwärme</span>
+            </div>
+          </div>
+
+          <!-- MAIN STYLES -->
+          <div class="group">
+            <div class="groupTitle">🎨 Hauptstile</div>
+            <div class="tiny">Kunstrichtung & Ästhetik</div>
+            <div class="chipbar" data-group="mainStyle">
+              <span class="chip" data-token="watercolor illustration">Aquarell-Illustration</span>
+              <span class="chip" data-token="vintage gouache painting">Vintage Gouache</span>
+              <span class="chip" data-token="oil painting traditional art">Traditionelle Ölmalerei</span>
+              <span class="chip" data-token="detailed colored pencil drawing">Detaillierte Buntstiftzeichnung</span>
+              <span class="chip" data-token="modern digital illustration">Moderne Digital-Illustration</span>
+              <span class="chip" data-token="impressionist style painting">Impressionistisch</span>
+              <span class="chip" data-token="art nouveau aesthetic">Art Nouveau</span>
+              <span class="chip" data-token="art deco style">Art Deco</span>
+              <span class="chip" data-token="folk art inspired">Volkskunst-inspiriert</span>
+              <span class="chip" data-token="storybook illustration style">Bilderbuchstil</span>
+              <span class="chip" data-token="classic children's book art">Klassische Kinderbuch-Kunst</span>
+              <span class="chip" data-token="anime studio ghibli style">Anime Studio Ghibli</span>
+              <span class="chip" data-token="disney animation style">Disney Animation</span>
+              <span class="chip" data-token="pixar 3d render style">Pixar 3D Render</span>
+              <span class="chip" data-token="ukiyo-e japanese woodblock">Ukiyo-e Holzschnitt</span>
+              <span class="chip" data-token="medieval illuminated manuscript">Mittelalterliches Manuskript</span>
+              <span class="chip" data-token="art brut naive painting">Art Brut Naive Malerei</span>
+              <span class="chip" data-token="retro 1950s advertising poster">Retro 50er Werbeposter</span>
+              <span class="chip" data-token="bauhaus geometric design">Bauhaus Geometrisch</span>
+              <span class="chip" data-token="expressionist bold brushstrokes">Expressionistisch</span>
+              <span class="chip" data-token="surrealist dreamlike composition">Surrealistisch</span>
+              <span class="chip" data-token="rococo ornate decorative">Rokoko Ornamental</span>
+              <span class="chip" data-token="minimalist scandinavian design">Minimalistisch Skandinavisch</span>
+              <span class="chip" data-token="victorian etching engraving">Viktorianischer Kupferstich</span>
+              <span class="chip" data-token="soviet propaganda poster style">Sowjetisches Propagandaposter</span>
+              <span class="chip" data-token="psychedelic 1960s art">Psychedelisch 60er</span>
+              <span class="chip" data-token="steampunk vintage industrial">Steampunk Industrial</span>
+              <span class="chip" data-token="chalk pastel soft texture">Kreide-Pastell Weich</span>
+              <span class="chip" data-token="ink wash painting sumi-e">Tuschmalerei Sumi-e</span>
+              <span class="chip" data-token="linocut block print style">Linolschnitt</span>
+              <span class="chip" data-token="pointillism dot technique">Pointillismus</span>
+              <span class="chip" data-token="cubist geometric abstraction">Kubistisch Geometrisch</span>
+              <span class="chip" data-token="art nouveau mucha style">Mucha Jugendstil</span>
+              <span class="chip" data-token="fairy tale romanticism">Märchen-Romantik</span>
+              <span class="chip" data-token="nordic mythology inspired">Nordische Mythologie</span>
+            </div>
+          </div>
+
+          <!-- DETAIL LEVEL -->
+          <div class="group">
+            <div class="groupTitle">🔍 Detailgrad</div>
+            <div class="tiny">Komplexität & Ausarbeitung</div>
+            <div class="chipbar" data-group="detail">
+              <span class="chip" data-token="highly detailed intricate">Hochdetailliert & komplex</span>
+              <span class="chip" data-token="rich textures and patterns">Reiche Texturen & Muster</span>
+              <span class="chip" data-token="clean minimalist approach">Sauberer Minimalismus</span>
+              <span class="chip" data-token="ornate decorative elements">Verzierte Elemente</span>
+              <span class="chip" data-token="soft simplified shapes">Weiche vereinfachte Formen</span>
+              <span class="chip" data-token="architectural precision">Architektonische Präzision</span>
+              <span class="chip" data-token="whimsical playful details">Verspielte Details</span>
+              <span class="chip" data-token="elegant refined composition">Elegante Komposition</span>
+            </div>
+          </div>
+
+          <!-- COLOR PALETTES -->
+          <div class="group">
+            <div class="groupTitle">🎨 Farbpaletten</div>
+            <div class="tiny">Farbgebung & Ton</div>
+            <div class="chipbar" data-group="colors">
+              <span class="chip" data-token="warm earthy tones">Warme Erdtöne</span>
+              <span class="chip" data-token="rich jewel colors">Reiche Juwelentöne</span>
+              <span class="chip" data-token="soft pastel palette">Sanfte Pastellpalette</span>
+              <span class="chip" data-token="deep winter blues">Tiefe Winterblautöne</span>
+              <span class="chip" data-token="golden copper accents">Goldene Kupferakzente</span>
+              <span class="chip" data-token="red and green traditional">Traditionelles Rot-Grün</span>
+              <span class="chip" data-token="monochromatic sepia tones">Monochromes Sepia</span>
+              <span class="chip" data-token="vibrant saturated colors">Lebhafte satte Farben</span>
+              <span class="chip" data-token="muted vintage color scheme">Gedämpfte Vintage-Farben</span>
+              <span class="chip" data-token="cool winter white palette">Kühle Winter-Weiß-Palette</span>
+            </div>
+          </div>
+
+          <!-- COMPOSITION -->
+          <div class="group">
+            <div class="groupTitle">📐 Komposition</div>
+            <div class="tiny">Bildaufbau & Perspektive</div>
+            <div class="chipbar" data-group="composition">
+              <span class="chip" data-token="centered symmetrical layout">Zentriertes symmetrisches Layout</span>
+              <span class="chip" data-token="dynamic diagonal composition">Dynamische Diagonalkomposition</span>
+              <span class="chip" data-token="wide establishing shot">Weite Establishing-Shot</span>
+              <span class="chip" data-token="intimate close-up view">Intime Nahaufnahme</span>
+              <span class="chip" data-token="bird's eye perspective">Vogelperspektive</span>
+              <span class="chip" data-token="low angle dramatic view">Niedrige dramatische Perspektive</span>
+              <span class="chip" data-token="rule of thirds balanced">Ausgewogene Drittelregel</span>
+              <span class="chip" data-token="layered depth of field">Geschichtete Schärfentiefe</span>
+            </div>
+          </div>
+
+          <!-- PAPER TEXTURE -->
+          <div class="group">
+            <div class="groupTitle">📄 Papier & Textur</div>
+            <div class="tiny">Materialeffekt</div>
+            <div class="chipbar" data-group="paper">
+              <span class="chip" data-token="on textured watercolor paper">Aquarellpapier-Textur</span>
+              <span class="chip" data-token="rough canvas texture">Grobe Leinwandtextur</span>
+              <span class="chip" data-token="smooth matte finish">Glatte matte Oberfläche</span>
+              <span class="chip" data-token="vintage paper grain">Vintage-Papiermaserung</span>
+              <span class="chip" data-token="cotton rag paper">Baumwoll-Hadern-Papier</span>
+            </div>
+          </div>
+
+          <!-- TECHNICAL QUALITY -->
+          <div class="group">
+            <div class="groupTitle">⚙️ Technische Qualität</div>
+            <div class="tiny">Professionelle Attribute</div>
+            <div class="chipbar" data-group="technical">
+              <span class="chip" data-token="professional quality">Professionelle Qualität</span>
+              <span class="chip" data-token="museum worthy">Museums-würdig</span>
+              <span class="chip" data-token="award winning composition">Preisgekrönte Komposition</span>
+              <span class="chip" data-token="masterful technique">Meisterhafte Technik</span>
+              <span class="chip" data-token="studio lighting">Studiolicht</span>
+              <span class="chip" data-token="gallery exhibition piece">Galerie-Ausstellungsstück</span>
+            </div>
+          </div>
+
+          <!-- MIDJOURNEY PARAMS -->
+          <div class="group">
+            <div class="groupTitle">⚙️ Midjourney Parameter</div>
+            
+            <div style="margin-bottom:16px">
+              <div class="tiny">Seitenverhältnis</div>
+              <select id="ar">
+                <option value="3:4" selected>3:4 (Portrait)</option>
+                <option value="4:5">4:5 (Portrait hoch)</option>
+                <option value="2:3">2:3 (Portrait klassisch)</option>
+                <option value="1:1">1:1 (Quadrat)</option>
+                <option value="4:3">4:3 (Landscape)</option>
+                <option value="16:9">16:9 (Landscape breit)</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Version</div>
+              <select id="v">
+                <option value="6.1" selected>6.1 (Aktuell)</option>
+                <option value="6.0">6.0</option>
+                <option value="5.2">5.2</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Style Mode</div>
+              <select id="mjStyle">
+                <option value="raw" selected>Raw (Fotorealistisch)</option>
+                <option value="default">Default (Künstlerisch)</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Quality</div>
+              <select id="quality">
+                <option value="2" selected>2 (Höchste)</option>
+                <option value="1">1 (Standard)</option>
+                <option value="0.5">0.5 (Schnell)</option>
+              </select>
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Stylize (0-1000)</div>
+              <input type="number" id="stylize" min="0" max="1000" placeholder="100" value="100" />
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Chaos (0-100)</div>
+              <input type="number" id="chaos" min="0" max="100" placeholder="0" value="0" />
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Stop (10-100)</div>
+              <input type="number" id="stop" min="10" max="100" placeholder="" value="" />
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Weird (0-3000)</div>
+              <input type="number" id="weird" min="0" max="3000" placeholder="0" value="0" />
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Seed (optional)</div>
+              <input type="text" id="seed" placeholder="z.B. 12345" value="" />
+            </div>
+
+            <div style="margin-bottom:16px">
+              <div class="tiny">Negative Prompt (--no)</div>
+              <input type="text" id="exclude" placeholder="z.B. people, text, watermark" value="" />
+            </div>
+
+            <div>
+              <div class="tiny">Tile Mode</div>
+              <select id="tile">
+                <option value="off" selected>Aus</option>
+                <option value="on">An (Nahtloses Muster)</option>
+              </select>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT: OUTPUT -->
+      <aside class="card">
+        <div class="hd">
+          <div style="font-weight:600">Generierter Prompt</div>
+          <div class="hint">Bereit zum Kopieren und in Midjourney einfügen</div>
+        </div>
+        <div class="bd">
+          <textarea id="out" class="mono" spellcheck="false" placeholder="Dein Prompt wird hier automatisch generiert …"></textarea>
+          <div style="height:12px"></div>
+          <div class="row">
+            <button class="btn primary" id="copy">Kopieren</button>
+            <button class="btn" id="reset">Zurücksetzen</button>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+    <div class="toast" id="toast">OK</div>
+  </main>
+
+<script>
+(function(){
+  const KEY = 'advent-calendar-builder-v1';
+  const TEMPLATE_KEY = 'advent-calendar-templates-v1';
+  const $ = (id) => document.getElementById(id);
+
+  const els = {
+    motif: $('motif'),
+    out: $('out'),
+    toast: $('toast'),
+    copy: $('copy'),
+    reset: $('reset'),
+
+    ar: $('ar'),
+    v: $('v'),
+    mjStyle: $('mjStyle'),
+    quality: $('quality'),
+    stylize: $('stylize'),
+    chaos: $('chaos'),
+    stop: $('stop'),
+    weird: $('weird'),
+    seed: $('seed'),
+    exclude: $('exclude'),
+    tile: $('tile'),
+
+    // Template management
+    templateName: $('templateName'),
+    templateSelect: $('templateSelect'),
+    saveTemplate: $('saveTemplate'),
+    loadTemplate: $('loadTemplate'),
+    deleteTemplate: $('deleteTemplate'),
+    exportTemplates: $('exportTemplates'),
+    importTemplates: $('importTemplates'),
+    importFile: $('importFile')
+  };
+
+  function chips(){ return Array.from(document.querySelectorAll('.chip')); }
+
+  function toast(msg){
+    if(!els.toast) return;
+    els.toast.textContent = msg;
+    els.toast.classList.add('show');
+    setTimeout(()=> els.toast.classList.remove('show'), 1800);
+  }
+
+  function selectedTokensByGroup(){
+    const out = {};
+    chips().forEach(c => {
+      const w = Number(c.getAttribute('data-w') || '0');
+      if(w === 0) return;
+      const tok = c.getAttribute('data-token');
+      if(!tok) return;
+      const g = c.closest('[data-group]');
+      if(!g) return;
+      const gn = g.getAttribute('data-group');
+      if(!out[gn]) out[gn] = [];
+      let val = tok;
+      if(w > 1) val = `(${tok}::${w})`;
+      out[gn].push(val);
+    });
+    return out;
+  }
+
+  function uniqKeepOrder(arr){
+    const out = [];
+    const seen = new Set();
+    for(const t of arr){
+      const k = (typeof t === 'string') ? t.toLowerCase().trim() : String(t);
+      if(seen.has(k)) continue;
+      seen.add(k);
+      out.push(t);
+    }
+    return out;
+  }
+
+  function buildPrompt(){
+    const g = selectedTokensByGroup();
+
+    const parts = [];
+
+    // Core
+    const motif = (els.motif?.value || '').trim();
+    if(motif) parts.push(motif);
+
+    // Scene and style (order matters for best results)
+    parts.push(...(g.scene || []));
+    parts.push(...(g.weather || []));
+    parts.push(...(g.mainStyle || []));
+    parts.push(...(g.detail || []));
+    parts.push(...(g.colors || []));
+    parts.push(...(g.composition || []));
+    parts.push(...(g.paper || []));
+    parts.push(...(g.technical || []));
+
+    // Always add for quality
+    parts.push('christmas advent calendar background illustration');
+    parts.push('professional quality');
+
+    const clean = uniqKeepOrder(parts);
+
+    // Midjourney params
+    const params = [];
+    if(els.ar?.value) params.push(`--ar ${els.ar.value}`);
+    if(els.v?.value) params.push(`--v ${els.v.value}`);
+    if(els.mjStyle?.value === 'raw') params.push(`--style raw`);
+    if(els.quality?.value) params.push(`--quality ${els.quality.value}`);
+    if(els.stylize?.value !== '') params.push(`--stylize ${els.stylize.value}`);
+    if(els.chaos?.value !== '') params.push(`--chaos ${els.chaos.value}`);
+    if(els.stop?.value !== '') params.push(`--stop ${els.stop.value}`);
+    const w = Number(els.weird?.value || '0');
+    if(w > 0) params.push(`--weird ${w}`);
+    const seed = (els.seed?.value || '').trim();
+    if(seed) params.push(`--seed ${seed}`);
+    if(els.tile?.value === 'on') params.push(`--tile`);
+    const ex = (els.exclude?.value || '').trim();
+    if(ex) params.push(`--no ${ex}`);
+
+    return (clean.join(', ') + (params.length ? ' ' + params.join(' ') : '')).trim();
+  }
+
+  function liveUpdate(){
+    if(!els.out) return;
+    els.out.value = buildPrompt();
+  }
+
+  function getCurrentState(){
+    return {
+      motif: els.motif?.value || '',
+      ar: els.ar?.value || '3:4',
+      v: els.v?.value || '6.1',
+      mjStyle: els.mjStyle?.value || 'raw',
+      quality: els.quality?.value || '2',
+      stylize: els.stylize?.value || '100',
+      chaos: els.chaos?.value || '0',
+      stop: els.stop?.value || '',
+      weird: els.weird?.value || '0',
+      seed: els.seed?.value || '',
+      exclude: els.exclude?.value || '',
+      tile: els.tile?.value || 'off',
+      chips: chips().map(c => ({
+        token: c.getAttribute('data-token'),
+        w: c.getAttribute('data-w') || '0'
+      }))
+    };
+  }
+
+  function saveState(){
+    const state = getCurrentState();
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return;
+      const s = JSON.parse(raw);
+      applyState(s);
+    }catch(_){ /* ignore */ }
+  }
+
+  function applyState(s){
+    if(els.motif) els.motif.value = s.motif || '';
+    if(els.ar) els.ar.value = s.ar || '3:4';
+    if(els.v) els.v.value = s.v || '6.1';
+    if(els.stylize) els.stylize.value = s.stylize || '100';
+    if(els.chaos) els.chaos.value = s.chaos || '0';
+    if(els.stop) els.stop.value = s.stop || '';
+    if(els.weird) els.weird.value = s.weird || '0';
+    if(els.mjStyle) els.mjStyle.value = s.mjStyle || 'raw';
+    if(els.quality) els.quality.value = s.quality || '2';
+    if(els.seed) els.seed.value = s.seed || '';
+    if(els.exclude) els.exclude.value = s.exclude || '';
+    if(els.tile) els.tile.value = s.tile || 'off';
+
+    if(Array.isArray(s.chips)){
+      const map = new Map(s.chips.map(x => [x.token, x.w]));
+      chips().forEach(c => {
+        const tok = c.getAttribute('data-token');
+        const w = map.get(tok) ?? '0';
+        c.setAttribute('data-w', String(w));
+        c.classList.toggle('on', Number(w) > 0);
+      });
+    }
+  }
+
+  function resetAll(){
+    localStorage.removeItem(KEY);
+    location.reload();
+  }
+
+  function copyOut(){
+    const text = (els.out?.value || '').trim();
+    if(!text){ toast('Nichts zu kopieren.'); return; }
+    navigator.clipboard.writeText(text).then(()=>toast('✅ Kopiert!'))
+      .catch(()=>{
+        els.out.focus();
+        els.out.select();
+        document.execCommand('copy');
+        toast('✅ Kopiert!');
+      });
+  }
+
+  // Template Management
+  function getTemplates(){
+    try{
+      const raw = localStorage.getItem(TEMPLATE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    }catch(_){
+      return {};
+    }
+  }
+
+  function saveTemplates(templates){
+    localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates));
+  }
+
+  function refreshTemplateSelect(){
+    const templates = getTemplates();
+    const select = els.templateSelect;
+    if(!select) return;
+    
+    // Clear existing options except first
+    while(select.options.length > 1){
+      select.remove(1);
+    }
+    
+    // Add templates
+    Object.keys(templates).sort().forEach(name => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      select.appendChild(opt);
+    });
+  }
+
+  function handleSaveTemplate(){
+    const name = (els.templateName?.value || '').trim();
+    if(!name){
+      toast('❌ Bitte Namen eingeben');
+      return;
+    }
+    
+    const state = getCurrentState();
+    const templates = getTemplates();
+    templates[name] = state;
+    saveTemplates(templates);
+    
+    refreshTemplateSelect();
+    els.templateName.value = '';
+    toast(`✅ Vorlage "${name}" gespeichert`);
+  }
+
+  function handleLoadTemplate(){
+    const name = els.templateSelect?.value;
+    if(!name){
+      toast('❌ Bitte Vorlage auswählen');
+      return;
+    }
+    
+    const templates = getTemplates();
+    const template = templates[name];
+    if(!template){
+      toast('❌ Vorlage nicht gefunden');
+      return;
+    }
+    
+    applyState(template);
+    liveUpdate();
+    saveState();
+    toast(`✅ Vorlage "${name}" geladen`);
+  }
+
+  function handleDeleteTemplate(){
+    const name = els.templateSelect?.value;
+    if(!name){
+      toast('❌ Bitte Vorlage auswählen');
+      return;
+    }
+    
+    if(!confirm(`Vorlage "${name}" wirklich löschen?`)){
+      return;
+    }
+    
+    const templates = getTemplates();
+    delete templates[name];
+    saveTemplates(templates);
+    
+    refreshTemplateSelect();
+    els.templateSelect.value = '';
+    toast(`✅ Vorlage "${name}" gelöscht`);
+  }
+
+  function handleExportTemplates(){
+    const templates = getTemplates();
+    const count = Object.keys(templates).length;
+    
+    if(count === 0){
+      toast('❌ Keine Vorlagen zum Exportieren');
+      return;
+    }
+    
+    const dataStr = JSON.stringify(templates, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    const date = new Date().toISOString().split('T')[0];
+    a.download = `adventskalender-vorlagen-${date}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    toast(`✅ ${count} Vorlage(n) exportiert`);
+  }
+
+  function handleImportTemplates(){
+    els.importFile?.click();
+  }
+
+  function handleFileImport(event){
+    const file = event.target?.files?.[0];
+    if(!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try{
+        const imported = JSON.parse(e.target?.result || '{}');
+        
+        if(typeof imported !== 'object' || imported === null || Array.isArray(imported)){
+          toast('❌ Ungültiges Dateiformat');
+          return;
+        }
+        
+        const existing = getTemplates();
+        const conflicts = [];
+        const newTemplates = {};
+        
+        // Check for conflicts
+        Object.keys(imported).forEach(name => {
+          if(existing[name]){
+            conflicts.push(name);
+          }
+          newTemplates[name] = imported[name];
+        });
+        
+        if(conflicts.length > 0){
+          const msg = `Die folgenden Vorlagen existieren bereits:\n${conflicts.join('\n')}\n\nÜberschreiben?`;
+          if(!confirm(msg)){
+            toast('❌ Import abgebrochen');
+            return;
+          }
+        }
+        
+        // Merge templates
+        const merged = { ...existing, ...newTemplates };
+        saveTemplates(merged);
+        refreshTemplateSelect();
+        
+        const count = Object.keys(newTemplates).length;
+        toast(`✅ ${count} Vorlage(n) importiert`);
+      }catch(err){
+        console.error(err);
+        toast('❌ Fehler beim Importieren');
+      }
+    };
+    
+    reader.readAsText(file);
+    // Reset file input
+    event.target.value = '';
+  }
+
+  // Init chips with weighting via event delegation
+  function initChips(){
+    chips().forEach(c => {
+      if(!c.hasAttribute('data-w')) c.setAttribute('data-w','0');
+      c.classList.toggle('on', Number(c.getAttribute('data-w')||'0') > 0);
+    });
+
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if(!(t instanceof HTMLElement)) return;
+      const chip = t.closest('.chip');
+      if(!chip) return;
+      e.preventDefault();
+      const cur = Number(chip.getAttribute('data-w') || '0');
+      const next = cur === 0 ? 1 : cur === 1 ? 1.5 : cur === 1.5 ? 2 : 0;
+      chip.setAttribute('data-w', String(next));
+      chip.classList.toggle('on', next > 0);
+      liveUpdate();
+      saveState();
+    });
+  }
+
+  // Live update on inputs
+  [els.motif, els.ar, els.v, els.mjStyle, els.quality, els.stylize, els.chaos, els.stop, els.weird, els.seed, els.exclude, els.tile].forEach(el => {
+    if(!el) return;
+    el.addEventListener('input', () => { liveUpdate(); saveState(); });
+    el.addEventListener('change', () => { liveUpdate(); saveState(); });
+  });
+
+  // Buttons
+  els.copy?.addEventListener('click', copyOut);
+  els.reset?.addEventListener('click', resetAll);
+  els.saveTemplate?.addEventListener('click', handleSaveTemplate);
+  els.loadTemplate?.addEventListener('click', handleLoadTemplate);
+  els.deleteTemplate?.addEventListener('click', handleDeleteTemplate);
+  els.exportTemplates?.addEventListener('click', handleExportTemplates);
+  els.importTemplates?.addEventListener('click', handleImportTemplates);
+  els.importFile?.addEventListener('change', handleFileImport);
+
+  // Shortcuts (only when not typing)
+  window.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    const isTyping = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    if(isTyping) return;
+    const k = e.key.toLowerCase();
+    if(k==='c'){ copyOut(); }
+    if(k==='r'){ resetAll(); }
+  });
+
+  // Boot
+  loadState();
+  initChips();
+  refreshTemplateSelect();
+  liveUpdate();
+})();
+</script>
+</body>
+</html>
